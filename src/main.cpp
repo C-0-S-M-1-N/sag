@@ -161,7 +161,7 @@ int main(int argc, char** argv) {
 		nailSequence.push_back(currentNail);
 
         for(int nextNail=0; nextNail<NAILS; nextNail++) {
-            if(std::abs(currentNail - nextNail) < 10) continue;
+//             if(std::abs(currentNail - nextNail) < 10) continue;
 
             double s = getLineScoreDark(lineMatrix[currentNail * NAILS + nextNail], cropped);
             if(s > maxScore) {

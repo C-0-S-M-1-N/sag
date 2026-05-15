@@ -12,13 +12,13 @@ double offsetX = 0, offsetY = 0;
 
 std::string MoveTo(double radius, double angle){
 	std::stringstream ss;
-	ss << "G0 X" << offsetX + radius * std::cos(angle) << " Y" << offsetY + radius * std::sin(angle) << '\n';	
+	ss << "G0 X" << offsetX - radius * std::cos(angle) << " Y" << offsetY + radius * std::sin(angle) << '\n';	
 	return ss.str();
 }
 
 std::string MakeArc(double radiusEnd, double angleEnd, double R){
 	std::stringstream ss;
-	ss << "G2 X" << offsetX + radiusEnd * std::cos(angleEnd) << " Y" <<
+	ss << "G3 X" << offsetX -radiusEnd * std::cos(angleEnd) << " Y" <<
 			offsetY + radiusEnd * std::sin(angleEnd) << " R" << R << '\n';
 	return ss.str();
 }
