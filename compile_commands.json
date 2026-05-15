@@ -1,0 +1,20 @@
+[
+  {
+    "arguments": [
+      "/usr/lib64/ccache/g++",
+      "-I./incl",
+      "-I/usr/include/opencv4",
+      "-c",
+      "-g",
+      "-O0",
+      "-Wall",
+      "-std=c++20",
+      "-o",
+      "obj/main.cpp.o",
+      "src/main.cpp"
+    ],
+    "directory": "/home/cosmin/projects/Stringart",
+    "file": "/home/cosmin/projects/Stringart/src/main.cpp",
+    "output": "/home/cosmin/projects/Stringart/obj/main.cpp.o"
+  }
+]
