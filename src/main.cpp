@@ -189,6 +189,6 @@ int main(int argc, char** argv) {
 	cv::imshow("Initial", imgRaw);
     cv::waitKey(0);
 	
-	writeGcodeToFile(Output, nailSequence, 186);
+	writeGcodeToFile(Output, nailSequence, 186 / 2.0);
     return 0;
 }

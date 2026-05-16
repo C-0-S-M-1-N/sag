@@ -7,49 +7,95 @@
 #include "gcodeGenerate.hpp"
 #include <iostream>
 
+struct PolarPoint{
+	double angle;
+	double size;
+	double getX(){ return size * std::cos(angle); }
+	double getY(){ return size * std::sin(angle); }
+};
+
 extern int NAILS;
-double offsetX = 0, offsetY = 0;
+double offsetX = 134, offsetY = 117.5;
+double height = 10;
 
-std::string MoveTo(double radius, double angle){
+std::string MoveTo(PolarPoint point, double Z = 20, double F = 6000){
 	std::stringstream ss;
-	ss << "G0 X" << offsetX - radius * std::cos(angle) << " Y" << offsetY + radius * std::sin(angle) << '\n';	
+	ss << "G0 ";
+	ss << "X" << point.getX() + offsetX << ' ';
+	ss << "Y" << point.getY() + offsetY << ' ';
+	ss << "Z" << Z << '\n';
 	return ss.str();
 }
 
-std::string MakeArc(double radiusEnd, double angleEnd, double R){
+std::string MoveArcClk(PolarPoint endPoint, double R, double F = 3000){
 	std::stringstream ss;
-	ss << "G3 X" << offsetX -radiusEnd * std::cos(angleEnd) << " Y" <<
-			offsetY + radiusEnd * std::sin(angleEnd) << " R" << R << '\n';
+	ss << "G2 ";
+	ss << "X" << endPoint.getX() + offsetX << ' ';
+	ss << "Y" << endPoint.getY() + offsetY << ' ';
+	ss << "R" << R << ' ';
+	ss << "F" << F << '\n';
+
 	return ss.str();
 }
+
+std::string MoveArcTrig(PolarPoint endPoint, double R, double F = 3000){
+	std::stringstream ss;
+	ss << "G3 ";
+	ss << "X" << endPoint.getX() + offsetX << ' ';
+	ss << "Y" << endPoint.getY() + offsetY << ' ';
+	ss << "R" << R << ' ';
+	ss << "F" << F << '\n';
+
+	return ss.str();
+}
+
+
+
 
 void writeGcodeToFile(std::string filename, const std::vector<int>& points,
 					  double middleRad){
 	std::ofstream file(filename);
 	double angleStep = 2 * M_PI / NAILS;
+	double halfStep = angleStep / 2.0;
+
+	file << "; initial home\n";
+	file << "G21 ; set units to mm \n";
+	file << "G90 ; absolute units\n";
+	file << "M107 ; turn off fan\n";
+	file << "M104 S0 ; turn off hot end\n";
+	file << "M140 S0 ; turn off bed heater\n";
+	file << "G28 X Y ; home X and Y axies \n\n";
+
+	file << "G1 Z20\n";
+	file << "G1 X" << offsetX << " Y" << offsetY << " ; move to middle\n";
+
+	file << "; --- Custom movement speeds ---\n";
+	file << "G1 F3000 ; 3000 mm/min = 50 mm / s\n";
+	file << "\n\n";
 	
-	file << "G28 X Y\nG90\nG0 Z10\n";
 
-	file << MoveTo(offsetX, offsetY);
-	double angle = 0;
+	
+	double angle;
 	for(int i = 0; i < points.size(); i ++){
-		
 		angle = angleStep * points[i];
-
-		file << MoveTo(middleRad - 2, angle);
-		file << MakeArc(middleRad, angle + angleStep/2.0, 4);
-		file << MoveTo(middleRad + 8, angle + angleStep/2.0);
-		file << MakeArc(middleRad + 10, angle - angleStep / 2.0, 4);
-		file << MoveTo(middleRad - 4, angle - angleStep / 2.0);
-
-		//next point
-
-		if(i == points.size() - 1){
-			//TODO: we rached the end, spin a few times to secure the string
-			file << "TODO :P\n";
-			continue;
-		}
 		
+		PolarPoint enterNail = {.angle = angle + halfStep, .size = middleRad - 6};
+		PolarPoint startCurve = {.angle = angle + halfStep, .size = middleRad + 8};
+		PolarPoint endCurve = {.angle = angle - halfStep, .size = middleRad + 8};
+		PolarPoint exitNail = {.angle = angle - halfStep, .size = middleRad - 6};
+		double dist = std::sqrt(
+							std::pow(startCurve.getX() - endCurve.getX(), 2) +
+							std::pow(startCurve.getY() - endCurve.getY(), 2)
+						);
+		
+		file << MoveTo(enterNail);
+		file << MoveTo(startCurve, 10);
+		file << MoveArcClk(endCurve, dist / 2 + 0.1);
+		file << MoveTo(exitNail);
+		
+
 	}
+
+	file << "M84 ; disable stepper motors \n";
 }
 
